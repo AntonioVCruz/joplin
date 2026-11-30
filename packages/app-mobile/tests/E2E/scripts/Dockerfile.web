@@ -1,0 +1,13 @@
+FROM node:24.12.0@sha256:929c026d5a4e4a59685b3c1dbc1a8c3eb090aa95373d3a4fd668daa2493c8331
+
+RUN apt-get update && apt-get install -y --no-install-recommends python3 rsync pkg-config libcairo2-dev libpango1.0-dev libjpeg-dev libgif-dev librsvg2-dev && rm -rf /var/lib/apt/lists/*
+RUN corepack enable
+WORKDIR /app
+ENV SKIP_ONENOTE_CONVERTER_BUILD=1 BUILD_SEQUENCIAL=1
+COPY . .
+RUN --mount=type=cache,target=/app/.yarn/cache yarn install --immutable --inline-builds
+RUN yarn workspace @joplin/app-mobile web && sed -i 's/^window.__DEV__ = .*;/window.__DEV__ = false;/' packages/app-mobile/web/dist/environment.js
+ARG SOURCE_REVISION
+LABEL org.opencontainers.image.revision=$SOURCE_REVISION
+EXPOSE 8088
+CMD ["python3", "e2e-serve-web.py", "packages/app-mobile/web/dist"]

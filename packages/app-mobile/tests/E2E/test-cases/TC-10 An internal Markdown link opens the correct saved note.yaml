@@ -1,0 +1,27 @@
+customSteps: |
+  web-start-notes
+  web-create-test-note
+  save stored value "noteTitle" as "linkedTitle"
+  save stored value "noteBody" as "linkedBody"
+  click "Actions"
+  click "Copy Markdown link"
+  store clipboard value as "noteLink"
+  click "Back"
+  web-create-test-note
+  save stored value "noteTitle" as "linkingTitle"
+  click "Edit"
+  enter stored value "noteLink" into "Markdown editor"
+  click "Stop editing"
+  save stored value "linkedTitle" as "noteBody"
+  web-reload-test-note
+  click stored value "linkedTitle"
+  check that page contains stored value from "linkedBody"
+  save stored value "linkedTitle" as "noteTitle"
+  save stored value "linkedBody" as "noteBody"
+  web-remove-test-note
+  click stored value "linkingTitle"
+  check that page contains stored value from "linkedTitle"
+  save stored value "linkingTitle" as "noteTitle"
+  save stored value "linkedTitle" as "noteBody"
+  web-remove-test-note
+labels: [joplin-web-core]
