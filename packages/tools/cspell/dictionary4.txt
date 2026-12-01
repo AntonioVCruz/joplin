@@ -388,3 +388,5 @@ unsynced
 ponyfill
 привет
 xcarchive
+testrigor
+mktemp

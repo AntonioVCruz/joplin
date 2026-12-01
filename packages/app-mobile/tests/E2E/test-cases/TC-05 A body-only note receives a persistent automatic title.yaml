@@ -1,0 +1,14 @@
+customSteps: |
+  web-start-notes
+  generate from regex "JoplinAuto[a-z]{12}", and save as "noteBody"
+  save stored value "noteBody" as "noteTitle"
+  click "Add new"
+  click "New note"
+  enter stored value "noteBody" into "Markdown editor"
+  click "Back"
+  check that page contains stored value from "noteTitle"
+  click stored value "noteTitle"
+  check that page contains stored value from "noteBody"
+  web-reload-test-note
+  web-remove-test-note
+labels: [joplin-web-core]
