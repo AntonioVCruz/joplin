@@ -1,0 +1,6 @@
+customSteps: |
+  click "Close"
+  click "1. Welcome to Joplin!"
+  check that page contains "The notes in this notebook give an overview of what Joplin can do"
+  check that page contains "Markdown format"
+labels: [joplin-web-smoke]

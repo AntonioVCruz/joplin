@@ -1,0 +1,4 @@
+steps: |
+  click "Close"
+  check that page contains "0. About the web app"
+labels: [joplin-web-core]

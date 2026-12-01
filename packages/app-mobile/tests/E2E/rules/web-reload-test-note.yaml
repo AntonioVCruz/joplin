@@ -1,0 +1,7 @@
+steps: |
+  click "Back"
+  reload
+  check that page contains stored value from "noteTitle"
+  click stored value "noteTitle"
+  check that page contains stored value from "noteBody"
+labels: [joplin-web-core]

@@ -1,0 +1,131 @@
+name: Joplin browser E2E tests
+on:
+  workflow_dispatch:
+    inputs:
+      suite_idle:
+        description: Confirm the dedicated CI suite is idle and reserved until this job finishes
+        type: boolean
+        required: true
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: testrigor-suite-${{ vars.TESTRIGOR_SUITE_ID || 'unconfigured' }}
+  cancel-in-progress: false
+
+jobs:
+  Gate:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 5
+    outputs:
+      enabled: ${{ steps.configuration.outputs.enabled }}
+    steps:
+      - name: Check opt-in configuration
+        id: configuration
+        shell: bash
+        env:
+          TESTRIGOR_SUITE_ID: ${{ vars.TESTRIGOR_SUITE_ID }}
+          TESTRIGOR_API_KEY: ${{ secrets.TESTRIGOR_CI_TOKEN }}
+          EVENT_NAME: ${{ github.event_name }}
+          SOURCE_REF: ${{ github.ref }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+          SUITE_IDLE: ${{ inputs.suite_idle }}
+        run: |
+          set -euo pipefail
+          if [[ "$EVENT_NAME" != workflow_dispatch || "$SOURCE_REF" != "refs/heads/$DEFAULT_BRANCH" ]]; then
+            echo 'enabled=false' >> "$GITHUB_OUTPUT"
+            echo 'Browser E2E skipped: dispatch from the reviewed default branch.' >> "$GITHUB_STEP_SUMMARY"
+          elif [[ -z "$TESTRIGOR_SUITE_ID" || -z "$TESTRIGOR_API_KEY" ]]; then
+            echo 'enabled=false' >> "$GITHUB_OUTPUT"
+            echo 'Browser E2E skipped: TESTRIGOR_SUITE_ID or TESTRIGOR_CI_TOKEN is missing.' >> "$GITHUB_STEP_SUMMARY"
+          elif [[ "$SUITE_IDLE" != true ]]; then
+            echo 'enabled=false' >> "$GITHUB_OUTPUT"
+            echo 'Browser E2E skipped: reserve the dedicated CI suite and confirm it is idle.' >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo 'enabled=true' >> "$GITHUB_OUTPUT"
+          fi
+
+  Browser:
+    needs: Gate
+    if: needs.Gate.outputs.enabled == 'true'
+    runs-on: ubuntu-22.04
+    timeout-minutes: 120
+    defaults:
+      run:
+        shell: bash
+    env:
+      E2E_DIR: packages/app-mobile/tests/E2E
+      JOPLIN_SOURCE_REVISION: ${{ github.sha }}
+      SOURCE_BRANCH: ${{ github.ref_name }}
+      TESTRIGOR_SUITE_ID: ${{ vars.TESTRIGOR_SUITE_ID }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Initialize artifact and build paths
+        run: |
+          echo "E2E_RESULTS=$RUNNER_TEMP/joplin-browser-e2e-results" >> "$GITHUB_ENV"
+          echo "JOPLIN_E2E_STATE_DIR=$RUNNER_TEMP/joplin-browser-e2e-state" >> "$GITHUB_ENV"
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 24.12.0
+          package-manager-cache: false
+      - name: Install testRigor CLI
+        timeout-minutes: 5
+        run: |
+          npm install --global @testrigor/testrigor-cli@3.0.0
+          testrigor --version
+      - name: Record source and execution inputs
+        run: |
+          mkdir -p "$E2E_RESULTS"
+          git rev-parse HEAD > "$E2E_RESULTS/source-commit.txt"
+          git rev-parse HEAD > "$E2E_RESULTS/harness-commit.txt"
+          find "$E2E_DIR" -type f -print0 | sort -z | xargs -0 sha256sum > "$E2E_RESULTS/input-sha256.txt"
+          sha256sum .github/workflows/e2e-tests.yml >> "$E2E_RESULTS/input-sha256.txt"
+          node --version > "$E2E_RESULTS/node-version.txt"
+          testrigor --version > "$E2E_RESULTS/cli-version.txt"
+          docker version --format '{{.Server.Version}}' > "$E2E_RESULTS/docker-version.txt"
+          printf 'suite=%s\norigin=http://localhost:18088\ntunnel_port=44989\n' "$TESTRIGOR_SUITE_ID" > "$E2E_RESULTS/environment.txt"
+      - name: Validate local cases and rules
+        timeout-minutes: 5
+        env:
+          TESTRIGOR_API_KEY: ${{ secrets.TESTRIGOR_CI_TOKEN }}
+        run: |
+          testrigor test-suite validate-syntax "$TESTRIGOR_SUITE_ID" \
+            --test-cases-path "$E2E_DIR/test-cases/*.yaml" \
+            --rules-path "$E2E_DIR/rules/*.yaml" --explicit-mutations
+      - name: Build and start checked-out source
+        timeout-minutes: 75
+        run: |
+          bash "$E2E_DIR/scripts/install-joplin.sh" install
+          bash "$E2E_DIR/scripts/install-joplin.sh" status > "$E2E_RESULTS/runtime.txt"
+          docker inspect --format '{{.Image}} source={{index .Config.Labels "org.opencontainers.image.revision"}}' "joplin-web-e2e-$UID" >> "$E2E_RESULTS/runtime.txt"
+      - name: Run cloud browser suite through localhost tunnel
+        timeout-minutes: 35
+        env:
+          TESTRIGOR_API_KEY: ${{ secrets.TESTRIGOR_CI_TOKEN }}
+        run: |
+          testrigor test-suite run "$TESTRIGOR_SUITE_ID" \
+            --localhost --url http://localhost:18088 \
+            --min-port 44989 --max-port 44989 \
+            --test-cases-path "$E2E_DIR/test-cases/*.yaml" \
+            --rules-path "$E2E_DIR/rules/*.yaml" \
+            --branch "$SOURCE_BRANCH" --commit "$JOPLIN_SOURCE_REVISION" \
+            --junit-report-save-path "$E2E_RESULTS/junit.xml"
+      - name: Collect failure container logs
+        if: failure()
+        run: |
+          mkdir -p "$E2E_RESULTS"
+          bash "$E2E_DIR/scripts/install-joplin.sh" logs > "$E2E_RESULTS/container.log" 2>&1 || true
+      - name: Remove owned container
+        if: always()
+        run: bash "$E2E_DIR/scripts/install-joplin.sh" reset
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: ${{ !cancelled() }}
+        with:
+          name: joplin-browser-e2e-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/joplin-browser-e2e-results/
+          if-no-files-found: warn
+          retention-days: 7

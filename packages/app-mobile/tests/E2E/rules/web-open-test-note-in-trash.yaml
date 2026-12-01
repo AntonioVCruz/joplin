@@ -1,0 +1,9 @@
+steps: |
+  click "Actions"
+  click "Delete"
+  check that page doesn't contain stored value from "noteTitle"
+  click "Sidebar"
+  click "Trash"
+  click stored value "noteTitle"
+  check that page contains stored value from "noteBody"
+labels: [joplin-web-core]
