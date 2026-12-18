@@ -1,0 +1,19 @@
+customSteps: |
+  web-start-notes
+  web-create-test-note
+  click "Back"
+  click "Search"
+  enter stored value "noteBody" into "Search notes, notebooks..."
+  check that page contains stored value from "noteTitle"
+  generate from regex "Nomatch[a-z]{18}", and save as "missingQuery"
+  enter stored value "missingQuery" into "Search notes, notebooks..."
+  check that page doesn't contain stored value from "noteTitle"
+  enter stored value "noteTitle" into "Search notes, notebooks..."
+  check that page contains stored value from "noteTitle"
+  click stored value "noteTitle"
+  check that page contains stored value from "noteBody"
+  click "Actions"
+  click "Reveal in notebook"
+  click stored value "noteTitle"
+  web-remove-test-note
+labels: [joplin-web-core]

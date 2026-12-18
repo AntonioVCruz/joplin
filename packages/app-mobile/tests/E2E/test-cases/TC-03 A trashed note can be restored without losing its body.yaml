@@ -1,0 +1,13 @@
+customSteps: |
+  web-start-notes
+  web-create-test-note
+  web-open-test-note-in-trash
+  click "Actions"
+  click "Restore"
+  click "Sidebar"
+  click "Welcome!"
+  check that page contains stored value from "noteTitle"
+  click stored value "noteTitle"
+  web-reload-test-note
+  web-remove-test-note
+labels: [joplin-web-core, trash]

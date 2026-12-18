@@ -1,0 +1,17 @@
+customSteps: |
+  web-start-notes
+  web-create-test-note
+  click "Edit"
+  enter string with parameters "- [ ] ${noteBody}" into "Markdown editor"
+  click "Stop editing"
+  check that 1st checkbox is not checked
+  click 1st checkbox
+  check that 1st checkbox is checked
+  web-reload-test-note
+  check that 1st checkbox is checked
+  click 1st checkbox
+  check that 1st checkbox is not checked
+  web-reload-test-note
+  check that 1st checkbox is not checked
+  web-remove-test-note
+labels: [joplin-web-core]

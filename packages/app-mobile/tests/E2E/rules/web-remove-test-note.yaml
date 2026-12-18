@@ -1,0 +1,15 @@
+steps: |
+  web-open-test-note-in-trash
+  click "Actions"
+  click "Permanently delete note"
+  check that page contains "Permanently delete note"
+  check that page contains stored value from "noteTitle"
+  click "Delete"
+  check that page doesn't contain stored value from "noteTitle"
+  reload
+  check that page doesn't contain stored value from "noteTitle"
+  click "Sidebar"
+  click "Welcome!"
+  check that page contains "1. Welcome to Joplin!"
+  check that page doesn't contain stored value from "noteTitle"
+labels: [joplin-web-core]

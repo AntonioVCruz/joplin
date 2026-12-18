@@ -1,0 +1,15 @@
+customSteps: |
+  web-start-notes
+  web-create-test-note
+  web-reload-test-note
+  save stored value "noteBody" as "originalBody"
+  click "Edit"
+  generate from regex "Editedbody[a-z]{18}", and save as "editedBody"
+  enter stored value "editedBody" into "Markdown editor"
+  click "Stop editing"
+  check that page contains stored value from "editedBody"
+  save stored value "editedBody" as "noteBody"
+  web-reload-test-note
+  check that page doesn't contain stored value from "originalBody"
+  web-remove-test-note
+labels: [joplin-web-core, persistence]

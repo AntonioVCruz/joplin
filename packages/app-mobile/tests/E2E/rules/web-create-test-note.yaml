@@ -1,0 +1,12 @@
+steps: |
+  generate from regex "JoplinE2E[a-z]{12}", and save as "noteTitle"
+  generate from regex "Savedbody[a-z]{18}", and save as "noteBody"
+  click "Add new"
+  click "New note"
+  enter stored value "noteTitle" into "Add title"
+  enter stored value "noteBody" into "Markdown editor"
+  click "Back"
+  check that page contains stored value from "noteTitle"
+  click stored value "noteTitle"
+  check that page contains stored value from "noteBody"
+labels: [joplin-web-core]

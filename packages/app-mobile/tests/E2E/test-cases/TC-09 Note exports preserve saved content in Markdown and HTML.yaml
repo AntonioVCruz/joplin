@@ -1,0 +1,19 @@
+customSteps: |
+  web-start-notes
+  web-create-test-note
+  save string with parameters "${noteTitle}.md" as "markdownFilename"
+  save string with parameters "${noteTitle}.html" as "htmlFilename"
+  click "Actions"
+  click "Share"
+  click "Plain text"
+  check that file stored value "markdownFilename" was downloaded
+  check that downloaded file stored value "markdownFilename" contains stored value "noteTitle"
+  check that downloaded file stored value "markdownFilename" contains stored value "noteBody"
+  click "Actions"
+  click "Share"
+  click "HTML"
+  check that file stored value "htmlFilename" was downloaded
+  check that downloaded file stored value "htmlFilename" contains stored value "noteTitle"
+  check that downloaded file stored value "htmlFilename" contains stored value "noteBody"
+  web-remove-test-note
+labels: [joplin-web-core]
